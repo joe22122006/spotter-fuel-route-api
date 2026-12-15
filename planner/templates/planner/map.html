@@ -75,23 +75,10 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const map = L.map('map').setView([39.5, -98.35], 4);
-  // Free basemaps that need no API key. If one refuses tiles, the next is used.
-  const basemaps = [
-    ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-     { maxZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' }],
-    ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-     { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }],
-  ];
-  let current = 0, errors = 0, tiles;
-  function useBasemap(i) {
-    if (tiles) map.removeLayer(tiles);
-    errors = 0;
-    tiles = L.tileLayer(basemaps[i][0], basemaps[i][1]).addTo(map);
-    tiles.on('tileerror', () => {
-      if (++errors > 3 && current + 1 < basemaps.length) useBasemap(++current);
-    });
-  }
-  useBasemap(0);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
   const data = JSON.parse(document.getElementById('route-data').textContent);
   if (data) {
     const colors = { start: '#1d1d1f', finish: '#1d1d1f', fuel_stop: '#0a7c5a' };

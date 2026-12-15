@@ -130,4 +130,4 @@ postman/           Postman collection
 - Towns: GeoNames (CC BY 4.0), via `geonamescache`.
 - Exits: OpenStreetMap contributors (ODbL), via Overpass.
 - Small towns: US Census Bureau Gazetteer (public domain).
-- Map tiles: Esri light gray canvas (no key), with OpenStreetMap tiles as a fallback. Routing: OpenRouteService (HeiGIT) and OSRM.
+- Map tiles: OpenStreetMap. Routing: OpenRouteService (HeiGIT) and OSRM.
