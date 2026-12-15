@@ -1,0 +1,58 @@
+{
+  "info": {
+    "name": "Fuel route planner",
+    "description": "Set baseUrl to where the API runs (default http://localhost:8000).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:8000" }],
+  "item": [
+    {
+      "name": "Plan route: Chicago to Houston",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "const d = pm.response.json();",
+        "pm.test('one routing call or cached', () => pm.expect(d.meta.routing_calls).to.be.at.most(1));",
+        "pm.test('has fuel stops and cost', () => { pm.expect(d.fuel_stops).to.be.an('array'); pm.expect(d.total_fuel_cost).to.be.above(0); });",
+        "console.log('Map:', d.map_url);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/route/",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Houston, TX\"\n}" }
+      }
+    },
+    {
+      "name": "Plan route: New York to Los Angeles, cheapest",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/route/",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Los Angeles, CA\",\n  \"strategy\": \"cheapest\"\n}" }
+      }
+    },
+    {
+      "name": "Plan route: coordinates, fewest stops, half tank",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/route/",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": {\"lat\": 47.6062, \"lng\": -122.3321},\n  \"finish\": \"Miami, FL\",\n  \"strategy\": \"fewest_stops\",\n  \"start_fuel_gallons\": 25\n}" }
+      }
+    },
+    {
+      "name": "Plan route: GET",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/route/?start=Denver,%20CO&finish=Atlanta,%20GA" }
+    },
+    {
+      "name": "Error: place outside the USA",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/route/",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": \"51.5,-0.12\",\n  \"finish\": \"Houston, TX\"\n}" }
+      }
+    },
+    { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/" } }
+  ]
+}

@@ -1,0 +1,11 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    env_file: [.env]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DJANGO_ALLOWED_HOSTS: "*"
+    depends_on: [redis]
+  redis:
+    image: redis:7-alpine

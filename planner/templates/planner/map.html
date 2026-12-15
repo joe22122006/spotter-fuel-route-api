@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light">
+<title>Fuel route planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea; --accent:#0a7c5a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#fff; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); display:grid; grid-template-columns:380px 1fr; height:100vh; }
+  aside { padding:20px; overflow:auto; border-right:1px solid var(--line); }
+  h1 { font-size:18px; margin:0 0 14px; }
+  form { display:grid; gap:8px; margin-bottom:18px; }
+  input, select, button { font:inherit; background:#fff; color:var(--ink); padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  button { background:var(--ink); color:#fff !important; border:0; cursor:pointer; }
+  .total { font-size:28px; font-weight:600; }
+  .muted { color:var(--muted); font-size:13px; }
+  .error { color:#b42318; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 16px; }
+  .stats div { border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  ol { padding-left:20px; margin:0; } li { margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:16px; }
+  td, th { text-align:left; padding:4px 0; border-bottom:1px solid var(--line); }
+  #map { height:100vh; }
+  @media (max-width:800px){ body{grid-template-columns:1fr; height:auto} #map{height:60vh} }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Fuel route planner</h1>
+  <form method="get" action="/map/">
+    <input name="start" placeholder="Start, e.g. Chicago, IL or chicago" value="{{ query.start|default:'' }}" required>
+    <input name="finish" placeholder="Finish, e.g. Houston, TX" value="{{ query.finish|default:'' }}" required>
+    <select name="strategy">
+      <option value="balanced" {% if query.strategy == "balanced" or not query.strategy %}selected{% endif %}>Balanced</option>
+      <option value="cheapest" {% if query.strategy == "cheapest" %}selected{% endif %}>Cheapest</option>
+      <option value="fewest_stops" {% if query.strategy == "fewest_stops" %}selected{% endif %}>Fewest stops</option>
+    </select>
+    <button type="submit">Plan route</button>
+  </form>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  {% if plan %}
+    <div class="total">${{ plan.total_fuel_cost }}</div>
+    <div class="muted">{{ plan.start.resolved }} to {{ plan.finish.resolved }}</div>
+    <div class="stats">
+      <div><div class="muted">Distance</div>{{ plan.route_miles }} mi</div>
+      <div><div class="muted">Fuel stops</div>{{ plan.fuel_stops|length }}</div>
+      <div><div class="muted">Gallons</div>{{ plan.total_gallons }}</div>
+      <div><div class="muted">Saved vs. naive</div>${{ plan.savings_vs_naive.dollars }}</div>
+    </div>
+    {% if plan.fuel_at_start %}<p class="muted">Start: {{ plan.fuel_at_start.gallons }} gal at ${{ plan.fuel_at_start.price_per_gallon }}</p>{% endif %}
+    <ol>
+      {% for s in plan.fuel_stops %}
+        <li><strong>{{ s.name }}</strong><br>
+          <span class="muted">{{ s.city }}, {{ s.state }} · mile {{ s.mile_marker }}</span><br>
+          {{ s.gallons }} gal at ${{ s.price_per_gallon }} = ${{ s.cost }}</li>
+      {% endfor %}
+    </ol>
+    <table>
+      <tr><th>Plan</th><th>Cost</th><th>Stops</th></tr>
+      {% for name, c in plan.comparison.items %}
+        <tr><td>{{ name|cut:"_" }}</td><td>${{ c.fuel_cost }}</td><td>{{ c.stops }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted">{{ plan.meta.routing_calls }} routing call{{ plan.meta.routing_calls|pluralize }} · {{ plan.meta.timing_ms.total }} ms</p>
+  {% endif %}
+</aside>
+<div id="map"></div>
+{{ plan.route|json_script:"route-data" }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const map = L.map('map').setView([39.5, -98.35], 4);
+  // Free basemaps that need no API key. If one refuses tiles, the next is used.
+  const basemaps = [
+    ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+     { maxZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' }],
+    ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+     { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }],
+  ];
+  let current = 0, errors = 0, tiles;
+  function useBasemap(i) {
+    if (tiles) map.removeLayer(tiles);
+    errors = 0;
+    tiles = L.tileLayer(basemaps[i][0], basemaps[i][1]).addTo(map);
+    tiles.on('tileerror', () => {
+      if (++errors > 3 && current + 1 < basemaps.length) useBasemap(++current);
+    });
+  }
+  useBasemap(0);
+  const data = JSON.parse(document.getElementById('route-data').textContent);
+  if (data) {
+    const colors = { start: '#1d1d1f', finish: '#1d1d1f', fuel_stop: '#0a7c5a' };
+    const layer = L.geoJSON(data, {
+      style: { color: '#2563eb', weight: 4, opacity: 0.8 },
+      pointToLayer: (f, ll) => L.circleMarker(ll, {
+        radius: f.properties.kind === 'fuel_stop' ? 8 : 6, color: '#fff', weight: 2,
+        fillColor: colors[f.properties.kind], fillOpacity: 1 }),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        if (p.kind === 'fuel_stop') l.bindPopup(`<b>${p.order}. ${p.name}</b><br>${p.city}, ${p.state}<br>${p.gallons} gal at $${p.price_per_gallon}`);
+        else if (p.name) l.bindPopup(p.name);
+      }
+    }).addTo(map);
+    map.fitBounds(layer.getBounds(), { padding: [30, 30] });
+  }
+</script>
+</body>
+</html>

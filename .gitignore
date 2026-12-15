@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+db.sqlite3
+staticfiles/
+.pytest_cache/
+# Spotter's price file: add it only if they are happy for it to be in the repo
+data/fuel-prices.csv
+# Made on your laptop by scripts/enrich_locations.py (commit them if you like)
+# data/exit_points.csv
+# data/extra_places.csv
+dist/
