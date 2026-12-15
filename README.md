@@ -93,7 +93,7 @@ Errors are JSON with a code: `400 invalid_location`, `422 no_fuel_in_range` (a s
 
 `python manage.py savings_report` plans 20 real US routes (coast to coast down to 150-mile hops), one routing call each, and writes `docs/savings_report.md` and a CSV: miles, fuel cost for each strategy against the naive "drive far, then fill up" plan, number of stops and planning time.
 
-Results: see [docs/savings_report.md](docs/savings_report.md).
+Latest run (Dec 15, 2026): 19 routes, 15,976 miles. The balanced plan cost $5,080.68 against $5,447.23 for the naive plan, **$366.55 saved (6.7%)**, up to 27.7% on San Diego to El Paso. San Francisco to Portland was refused with a clear 422, because the price file has no stations in northern California. Full table: [docs/savings_report.md](docs/savings_report.md).
 
 ## Decisions and assumptions
 
