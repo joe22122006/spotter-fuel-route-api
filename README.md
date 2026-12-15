@@ -89,6 +89,12 @@ Errors are JSON with a code: `400 invalid_location`, `422 no_fuel_in_range` (a s
    - `naive_baseline`: what most people do (fill up, drive to the cheapest station in reach, fill up again), shown only to measure the savings.
 5. **Proof.** `tests/test_optimizer.py` checks the optimizer against a brute-force search over every possible set of stops on 1,200 random trips, and checks every plan never runs dry and never overfills.
 
+## Savings report
+
+`python manage.py savings_report` plans 20 real US routes (coast to coast down to 150-mile hops), one routing call each, and writes `docs/savings_report.md` and a CSV: miles, fuel cost for each strategy against the naive "drive far, then fill up" plan, number of stops and planning time.
+
+Results: see [docs/savings_report.md](docs/savings_report.md).
+
 ## Decisions and assumptions
 
 - The trip starts with an empty tank, and fuel bought before leaving is priced at the station nearest the start. It is not counted as a stop. Use `start_fuel_gallons` if the tank isn't empty.
