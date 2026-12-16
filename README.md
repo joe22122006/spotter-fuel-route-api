@@ -10,7 +10,7 @@ Give it a start and a finish anywhere in the contiguous USA. It returns the driv
 ```bash
 python -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements-dev.txt
-cp .env.example .env                                 # optional: add a free OpenRouteService key
+cp .env.example .env                                 # local settings (debug on); add a free OpenRouteService key
 python manage.py migrate
 python manage.py load_stations                       # reads data/fuel-prices.csv, about 2 seconds
 python manage.py runserver
@@ -102,6 +102,7 @@ Latest run (Dec 15, 2026): 19 routes, 15,976 miles. The balanced plan cost $5,08
 - Only the contiguous USA (the 620 Canadian rows in the file are skipped).
 - Where a station ID appears more than once with different prices, the lowest is used (`load_stations --duplicates mean` to change).
 - Prices are taken as they are in the file; no taxes or fees added.
+- Security: debug is off and only `localhost` is allowed unless `.env` says otherwise. The secret key and the routing key come only from `.env` or the environment; `.env` is git-ignored and no key is in the repo.
 
 ## Better station locations (run once, on your own computer)
 
