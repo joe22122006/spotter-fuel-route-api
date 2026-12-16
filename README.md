@@ -19,7 +19,7 @@ python manage.py runserver
 - Map and form: http://localhost:8000/
 - API docs (Swagger): http://localhost:8000/api/docs/
 - Try it: `python manage.py plan "Chicago, IL" "Houston, TX"`
-- Tests: `pytest` (38 tests, no network needed)
+- Tests: `pytest` (44 tests, no network needed)
 - Docker: `docker compose up --build`
 
 ## The API
@@ -39,7 +39,7 @@ python manage.py runserver
 | `corridor_miles` | 10 | How far off the road a station may be |
 | `geometry` | `simplified` | `full`, `simplified` or `none` |
 
-The response (shortened; numbers from a sample run on a test route, so the real road distance will differ):
+The response (shortened). These numbers come from an early run on a straight-line test route. The live run on real roads gives 1,088 miles and $340.29 with 2 stops (cheapest $324.81 with 6, naive $352.63); see the savings report below.
 
 ```json
 {
@@ -126,7 +126,7 @@ planner/
   service.py       glues it together and builds the response
   views.py         API, health check, map page
 scripts/           data build scripts
-tests/             38 tests, routing mocked
+tests/             44 tests, routing mocked
 postman/           Postman collection
 ```
 
